@@ -1,10 +1,582 @@
-{
-  "name": "CineFlow AI",
-  "short_name": "CineFlow",
-  "description": "Turn scripts or clips into AI video storyboards and previews.",
-  "start_url": "./index.html",
-  "display": "standalone",
-  "background_color": "#09090b",
-  "theme_color": "#09090b",
-  "orientation": "portrait"
-}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CineFlow AI" />
+  <meta name="theme-color" content="#09090b" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>CineFlow AI — Script & Clip to Video Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      padding-bottom: env(safe-area-inset-bottom);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .safe-top {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+    @keyframes kenburns {
+      0% { transform: scale(1) translate(0, 0); }
+      100% { transform: scale(1.12) translate(-1.5%, -1.5%); }
+    }
+    .animate-kenburns {
+      animation: kenburns 8s ease-in-out infinite alternate;
+    }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur border-b border-zinc-800 px-4 py-3 safe-top flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-fuchsia-500 flex items-center justify-center font-bold text-sm shadow-lg shadow-indigo-500/20">
+        CF
+      </div>
+      <div>
+        <h1 class="text-sm font-semibold tracking-tight leading-none">CineFlow AI</h1>
+        <p class="text-[11px] text-zinc-400 mt-0.5">iOS Web Video Studio</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="btnSettings" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-300 hover:bg-zinc-800">
+        API Key
+      </button>
+      <button id="btnOpenExport" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white shadow-sm">
+        Export
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-4 space-y-5">
+
+    <!-- Mode Switcher -->
+    <div class="flex bg-zinc-900 p-1 rounded-xl border border-zinc-800 max-w-md mx-auto">
+      <button id="tabScript" class="flex-1 py-2 rounded-lg text-xs font-medium bg-zinc-800 text-white shadow transition">
+        Script to Video
+      </button>
+      <button id="tabClip" class="flex-1 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-white transition">
+        Clip to Video
+      </button>
+    </div>
+
+    <!-- Input Panel -->
+    <section id="panelScript" class="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <label for="scriptInput" class="text-xs font-medium text-zinc-300">Your Script or Idea</label>
+        <span class="text-[11px] text-zinc-500">Auto-splits into scenes</span>
+      </div>
+      <textarea id="scriptInput" rows="4"
+        class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500"
+        placeholder="Paste your script here... Example: Welcome to the future of content creation. With CineFlow AI, you can turn any idea into a storyboard. Add voiceovers, captions, and export directly from your phone."></textarea>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <select id="aspectRatio" class="rounded-lg bg-zinc-950 border border-zinc-800 px-2.5 py-2 text-xs text-zinc-200">
+          <option value="9:16">9:16 (TikTok / Reels)</option>
+          <option value="16:9">16:9 (YouTube)</option>
+          <option value="1:1">1:1 (Square)</option>
+        </select>
+        <select id="visualStyle" class="rounded-lg bg-zinc-950 border border-zinc-800 px-2.5 py-2 text-xs text-zinc-200">
+          <option value="Cinematic Dark">Cinematic Dark</option>
+          <option value="Vibrant Neon">Vibrant Neon</option>
+          <option value="Minimal Editorial">Minimal Editorial</option>
+          <option value="Documentary">Documentary</option>
+        </select>
+        <select id="voiceRate" class="rounded-lg bg-zinc-950 border border-zinc-800 px-2.5 py-2 text-xs text-zinc-200">
+          <option value="1.0">Voice: Normal</option>
+          <option value="0.9">Voice: Calm</option>
+          <option value="1.15">Voice: Energetic</option>
+        </select>
+        <button id="btnGenerate" class="rounded-lg bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:opacity-95 text-xs font-semibold text-white py-2 px-3 shadow">
+          Generate Storyboard
+        </button>
+      </div>
+      <p id="statusText" class="text-[11px] text-zinc-400 hidden"></p>
+    </section>
+
+    <section id="panelClip" class="hidden bg-zinc-900/70 border border-zinc-800 rounded-2xl p-4 space-y-3">
+      <div class="flex flex-col items-center justify-center border-2 border-dashed border-zinc-700 rounded-xl p-6 text-center bg-zinc-950/60">
+        <p class="text-sm font-medium text-zinc-200">Upload Video Clips or Images</p>
+        <p class="text-xs text-zinc-400 mt-1">Select from your iPhone Photos or Files (MP4, MOV, JPG, PNG)</p>
+        <label class="mt-3 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white cursor-pointer">
+          Choose Media
+          <input id="clipUpload" type="file" accept="video/*,image/*" multiple class="hidden" />
+        </label>
+      </div>
+      <p class="text-[11px] text-zinc-400">Uploaded clips are added directly to your storyboard timeline with inline playback (playsinline enabled for iOS Safari).</p>
+    </section>
+
+    <!-- Live Preview Player -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div class="lg:col-span-5 flex flex-col items-center">
+        <div id="previewFrame" class="relative w-full max-w-[300px] aspect-[9/16] rounded-2xl overflow-hidden bg-zinc-950 border border-zinc-800 shadow-2xl flex items-center justify-center">
+          <div id="previewBg" class="absolute inset-0 bg-gradient-to-br from-indigo-950 via-zinc-950 to-fuchsia-950 animate-kenburns"></div>
+          <video id="previewVideo" class="hidden absolute inset-0 w-full h-full object-cover" playsinline webkit-playsinline muted></video>
+          <img id="previewImage" class="hidden absolute inset-0 w-full h-full object-cover animate-kenburns" alt="Scene preview" />
+
+          <!-- Overlay Caption -->
+          <div class="relative z-10 px-5 text-center">
+            <span id="previewSceneBadge" class="inline-block mb-2 px-2 py-0.5 rounded-full bg-black/50 backdrop-blur text-[10px] font-medium text-zinc-200 border border-white/10">
+              Scene 1
+            </span>
+            <p id="previewCaption" class="text-base font-semibold leading-snug text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+              Add a script or clip and tap Generate Storyboard.
+            </p>
+          </div>
+        </div>
+
+        <!-- Transport Controls -->
+        <div class="w-full max-w-[300px] mt-3 bg-zinc-900 border border-zinc-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <button id="btnPrev" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 text-xs text-zinc-200">Prev</button>
+          <button id="btnPlayPause" class="flex-1 py-1.5 rounded-lg bg-indigo-600 text-xs font-semibold text-white">
+            Play + Voice
+          </button>
+          <button id="btnNext" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 text-xs text-zinc-200">Next</button>
+        </div>
+      </div>
+
+      <!-- Editable Timeline -->
+      <div class="lg:col-span-7 bg-zinc-900/70 border border-zinc-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Storyboard Timeline</h2>
+          <button id="btnAddScene" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200">
+            + Add Scene
+          </button>
+        </div>
+        <div id="sceneList" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="modalSettings" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4 safe-bottom">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold">Gemini API Settings</h3>
+        <button id="closeSettings" class="text-zinc-400 hover:text-white text-sm">Close</button>
+      </div>
+      <p class="text-xs text-zinc-400">
+        Optional: Add your Gemini API key to generate smarter AI storyboards with <code class="text-zinc-200">gemini-3-flash-preview</code>. Saved locally on your device. Without a key, the app uses local offline scene splitting.
+      </p>
+      <input id="apiKeyInput" type="password" placeholder="AIza..."
+        class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500" />
+      <button id="saveApiKey" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">
+        Save Key
+      </button>
+    </div>
+  </div>
+
+  <!-- Export Modal -->
+  <div id="modalExport" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4 safe-bottom">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold">Export Project</h3>
+        <button id="closeExport" class="text-zinc-400 hover:text-white text-sm">Close</button>
+      </div>
+      <p class="text-xs text-zinc-400">
+        Export your storyboard JSON or synced <code>.srt</code> captions directly to iPhone Files using the Share Sheet or download.
+      </p>
+      <div class="space-y-2">
+        <button id="btnExportSRT" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">
+          Download / Share .SRT Subtitles
+        </button>
+        <button id="btnExportJSON" class="w-full py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-100">
+          Download / Share .JSON Project
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let scenes = [
+      {
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        text: "Welcome to CineFlow AI. Turn any script or clip into a storyboard right from your iPhone.",
+        visualPrompt: "Minimal dark neon studio background with subtle motion",
+        duration: 4,
+        mediaUrl: null,
+        mediaType: null
+      }
+    ];
+    let currentIndex = 0;
+    let isPlaying = false;
+    let playTimer = null;
+
+    const tabScript = document.getElementById('tabScript');
+    const tabClip = document.getElementById('tabClip');
+    const panelScript = document.getElementById('panelScript');
+    const panelClip = document.getElementById('panelClip');
+    const scriptInput = document.getElementById('scriptInput');
+    const aspectRatio = document.getElementById('aspectRatio');
+    const visualStyle = document.getElementById('visualStyle');
+    const voiceRate = document.getElementById('voiceRate');
+    const btnGenerate = document.getElementById('btnGenerate');
+    const statusText = document.getElementById('statusText');
+    const clipUpload = document.getElementById('clipUpload');
+
+    const previewFrame = document.getElementById('previewFrame');
+    const previewBg = document.getElementById('previewBg');
+    const previewVideo = document.getElementById('previewVideo');
+    const previewImage = document.getElementById('previewImage');
+    const previewSceneBadge = document.getElementById('previewSceneBadge');
+    const previewCaption = document.getElementById('previewCaption');
+    const sceneList = document.getElementById('sceneList');
+
+    const btnPrev = document.getElementById('btnPrev');
+    const btnPlayPause = document.getElementById('btnPlayPause');
+    const btnNext = document.getElementById('btnNext');
+    const btnAddScene = document.getElementById('btnAddScene');
+
+    const modalSettings = document.getElementById('modalSettings');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const modalExport = document.getElementById('modalExport');
+
+    apiKeyInput.value = localStorage.getItem('cineflow_gemini_key') || '';
+
+    tabScript.addEventListener('click', () => {
+      panelScript.classList.remove('hidden');
+      panelClip.classList.add('hidden');
+      tabScript.classList.add('bg-zinc-800', 'text-white', 'shadow');
+      tabScript.classList.remove('text-zinc-400');
+      tabClip.classList.remove('bg-zinc-800', 'text-white', 'shadow');
+      tabClip.classList.add('text-zinc-400');
+    });
+
+    tabClip.addEventListener('click', () => {
+      panelClip.classList.remove('hidden');
+      panelScript.classList.add('hidden');
+      tabClip.classList.add('bg-zinc-800', 'text-white', 'shadow');
+      tabClip.classList.remove('text-zinc-400');
+      tabScript.classList.remove('bg-zinc-800', 'text-white', 'shadow');
+      tabScript.classList.add('text-zinc-400');
+    });
+
+    aspectRatio.addEventListener('change', () => {
+      previewFrame.classList.remove('aspect-[9/16]', 'aspect-video', 'aspect-square', 'max-w-[300px]', 'max-w-full');
+      if (aspectRatio.value === '9:16') {
+        previewFrame.classList.add('aspect-[9/16]', 'max-w-[300px]');
+      } else if (aspectRatio.value === '16:9') {
+        previewFrame.classList.add('aspect-video', 'max-w-full');
+      } else {
+        previewFrame.classList.add('aspect-square', 'max-w-[320px]');
+      }
+    });
+
+    document.getElementById('btnSettings').onclick = () => modalSettings.classList.remove('hidden');
+    document.getElementById('closeSettings').onclick = () => modalSettings.classList.add('hidden');
+    document.getElementById('saveApiKey').onclick = () => {
+      localStorage.setItem('cineflow_gemini_key', apiKeyInput.value.trim());
+      modalSettings.classList.add('hidden');
+    };
+
+    document.getElementById('btnOpenExport').onclick = () => modalExport.classList.remove('hidden');
+    document.getElementById('closeExport').onclick = () => modalExport.classList.add('hidden');
+
+    function renderTimeline() {
+      sceneList.innerHTML = '';
+      scenes.forEach((scene, idx) => {
+        const card = document.createElement('div');
+        card.className = `p-3 rounded-xl border transition ${idx === currentIndex ? 'bg-zinc-800/80 border-indigo-500' : 'bg-zinc-950/70 border-zinc-800'}`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <button data-select="${idx}" class="text-xs font-semibold text-indigo-400">Scene ${idx + 1}</button>
+            <div class="flex items-center gap-2">
+              <input data-dur="${idx}" type="number" min="1" max="30" value="${scene.duration}"
+                class="w-12 rounded bg-zinc-900 border border-zinc-700 px-1.5 py-0.5 text-[11px] text-center" />
+              <span class="text-[11px] text-zinc-500">s</span>
+              <button data-del="${idx}" class="text-[11px] text-zinc-500 hover:text-rose-400 px-1">Delete</button>
+            </div>
+          </div>
+          <textarea data-text="${idx}" rows="2"
+            class="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-2.5 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-indigo-500">${scene.text}</textarea>
+          <p class="mt-1.5 text-[10px] text-zinc-500 truncate">${scene.mediaType ? 'Attached media: ' + scene.mediaType : 'Visual: ' + scene.visualPrompt}</p>
+        `;
+        sceneList.appendChild(card);
+      });
+
+      sceneList.querySelectorAll('[data-select]').forEach(el => {
+        el.onclick = () => {
+          currentIndex = Number(el.dataset.select);
+          updatePreview();
+          renderTimeline();
+        };
+      });
+      sceneList.querySelectorAll('[data-text]').forEach(el => {
+        el.oninput = () => {
+          scenes[Number(el.dataset.text)].text = el.value;
+          if (Number(el.dataset.text) === currentIndex) updatePreview();
+        };
+      });
+      sceneList.querySelectorAll('[data-dur]').forEach(el => {
+        el.onchange = () => {
+          scenes[Number(el.dataset.dur)].duration = Math.max(1, Number(el.value) || 4);
+        };
+      });
+      sceneList.querySelectorAll('[data-del]').forEach(el => {
+        el.onclick = () => {
+          if (scenes.length <= 1) return;
+          scenes.splice(Number(el.dataset.del), 1);
+          if (currentIndex >= scenes.length) currentIndex = scenes.length - 1;
+          updatePreview();
+          renderTimeline();
+        };
+      });
+    }
+
+    function updatePreview() {
+      const scene = scenes[currentIndex];
+      if (!scene) return;
+      previewSceneBadge.textContent = `Scene ${currentIndex + 1} / ${scenes.length} · ${scene.duration}s`;
+      previewCaption.textContent = scene.text || 'Empty scene';
+
+      previewVideo.classList.add('hidden');
+      previewImage.classList.add('hidden');
+      previewBg.classList.remove('hidden');
+
+      if (scene.mediaUrl && scene.mediaType === 'video') {
+        previewBg.classList.add('hidden');
+        previewVideo.src = scene.mediaUrl;
+        previewVideo.classList.remove('hidden');
+        if (isPlaying) previewVideo.play().catch(() => {});
+      } else if (scene.mediaUrl && scene.mediaType === 'image') {
+        previewBg.classList.add('hidden');
+        previewImage.src = scene.mediaUrl;
+        previewImage.classList.remove('hidden');
+      }
+    }
+
+    function stopPlayback() {
+      isPlaying = false;
+      clearTimeout(playTimer);
+      window.speechSynthesis?.cancel();
+      previewVideo.pause();
+      btnPlayPause.textContent = 'Play + Voice';
+    }
+
+    function playCurrentScene() {
+      if (!isPlaying) return;
+      const scene = scenes[currentIndex];
+      updatePreview();
+
+      if (scene.mediaType === 'video') {
+        previewVideo.play().catch(() => {});
+      }
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(scene.text);
+        utter.rate = parseFloat(voiceRate.value) || 1.0;
+        utter.onend = () => {
+          if (!isPlaying) return;
+          if (currentIndex < scenes.length - 1) {
+            currentIndex++;
+            renderTimeline();
+            playCurrentScene();
+          } else {
+            stopPlayback();
+          }
+        };
+        window.speechSynthesis.speak(utter);
+      } else {
+        playTimer = setTimeout(() => {
+          if (currentIndex < scenes.length - 1) {
+            currentIndex++;
+            renderTimeline();
+            playCurrentScene();
+          } else {
+            stopPlayback();
+          }
+        }, (scene.duration || 4) * 1000);
+      }
+    }
+
+    btnPlayPause.onclick = () => {
+      if (isPlaying) {
+        stopPlayback();
+      } else {
+        isPlaying = true;
+        btnPlayPause.textContent = 'Pause';
+        playCurrentScene();
+      }
+    };
+
+    btnPrev.onclick = () => {
+      stopPlayback();
+      currentIndex = Math.max(0, currentIndex - 1);
+      updatePreview();
+      renderTimeline();
+    };
+
+    btnNext.onclick = () => {
+      stopPlayback();
+      currentIndex = Math.min(scenes.length - 1, currentIndex + 1);
+      updatePreview();
+      renderTimeline();
+    };
+
+    btnAddScene.onclick = () => {
+      scenes.push({
+        id: String(Date.now()),
+        text: "New scene caption here...",
+        visualPrompt: visualStyle.value,
+        duration: 4,
+        mediaUrl: null,
+        mediaType: null
+      });
+      currentIndex = scenes.length - 1;
+      updatePreview();
+      renderTimeline();
+    };
+
+    clipUpload.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      files.forEach((file) => {
+        const url = URL.createObjectURL(file);
+        const isVideo = file.type.startsWith('video/');
+        scenes.push({
+          id: String(Date.now() + Math.random()),
+          text: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' '),
+          visualPrompt: 'Uploaded clip',
+          duration: 5,
+          mediaUrl: url,
+          mediaType: isVideo ? 'video' : 'image'
+        });
+      });
+      currentIndex = scenes.length - 1;
+      updatePreview();
+      renderTimeline();
+      tabScript.click();
+    });
+
+    btnGenerate.onclick = async () => {
+      const raw = scriptInput.value.trim();
+      if (!raw) {
+        alert('Please enter a script first.');
+        return;
+      }
+      stopPlayback();
+      statusText.classList.remove('hidden');
+      const apiKey = localStorage.getItem('cineflow_gemini_key');
+
+      if (apiKey) {
+        statusText.textContent = 'Generating storyboard with Gemini AI...';
+        try {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{
+                  parts: [{
+                    text: `Break this script into a JSON array of video storyboard scenes in "${visualStyle.value}" style. Return ONLY valid JSON array with objects having keys: "text" (narration line), "visualPrompt" (short visual description), "duration" (integer seconds 3-7). Script: ${raw}`
+                  }]
+                }]
+              })
+            }
+          );
+          const data = await res.json();
+          const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const cleaned = reply.replace(/```json|```/g, '').trim();
+          const parsed = JSON.parse(cleaned);
+          if (Array.isArray(parsed) && parsed.length) {
+            scenes = parsed.map((s, i) => ({
+              id: String(Date.now() + i),
+              text: String(s.text || ''),
+              visualPrompt: String(s.visualPrompt || visualStyle.value),
+              duration: Number(s.duration) || 4,
+              mediaUrl: null,
+              mediaType: null
+            }));
+            currentIndex = 0;
+            statusText.textContent = `Generated ${scenes.length} scenes with Gemini AI.`;
+            updatePreview();
+            renderTimeline();
+            return;
+          }
+        } catch (err) {
+          statusText.textContent = 'API call failed — using offline sentence splitter.';
+        }
+      }
+
+      const sentences = raw.match(/[^.!?]+[.!?]*/g) || [raw];
+      scenes = sentences.map(s => s.trim()).filter(Boolean).map((line, i) => ({
+        id: String(Date.now() + i),
+        text: line,
+        visualPrompt: `${visualStyle.value} scene for: ${line.slice(0, 40)}`,
+        duration: Math.max(3, Math.min(7, Math.ceil(line.split(' ').length / 2.5))),
+        mediaUrl: null,
+        mediaType: null
+      }));
+      currentIndex = 0;
+      if (!apiKey) statusText.textContent = `Generated ${scenes.length} scenes (offline mode).`;
+      updatePreview();
+      renderTimeline();
+    };
+
+    async function shareOrDownload(content, filename, mimeType) {
+      const file = new File([content], filename, { type: mimeType });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: filename });
+          return;
+        } catch (_) {}
+      }
+      const url = URL.createObjectURL(file);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function formatSrtTime(sec) {
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(Math.floor(sec % 60)).padStart(2, '0');
+      return `${h}:${m}:${s},000`;
+    }
+
+    document.getElementById('btnExportSRT').onclick = () => {
+      let t = 0;
+      const srt = scenes.map((sc, i) => {
+        const start = formatSrtTime(t);
+        t += sc.duration || 4;
+        const end = formatSrtTime(t);
+        return `${i + 1}\n${start} --> ${end}\n${sc.text}\n`;
+      }).join('\n');
+      shareOrDownload(srt, 'cineflow-captions.srt', 'text/plain');
+    };
+
+    document.getElementById('btnExportJSON').onclick = () => {
+      const payload = JSON.stringify({
+        app: 'CineFlow AI',
+        aspectRatio: aspectRatio.value,
+        style: visualStyle.value,
+        scenes: scenes.map(({ mediaUrl, ...rest }) => rest)
+      }, null, 2);
+      shareOrDownload(payload, 'cineflow-project.json', 'application/json');
+    };
+
+    updatePreview();
+    renderTimeline();
+  </script>
+</body>
+</html>
